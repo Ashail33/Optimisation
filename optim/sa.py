@@ -18,9 +18,13 @@ Both optimisers support the same cooling / reheating schedules:
 
 References
 ----------
+Smith, K. I., Everson, R. M., Fieldsend, J. E., Murphy, C., & Misra, R.
+(2008). Dominance-Based Multiobjective Simulated Annealing.  *IEEE Trans.
+Evolutionary Computation*, 12(3), 323–342.  (The DBMOSA method.)
+
 Bandyopadhyay, S. et al. (2008). A Simulated Annealing-Based
 Multiobjective Optimization Algorithm: AMOSA.  *IEEE Trans. Evolutionary
-Computation*, 12(3), 269–283.
+Computation*, 12(3), 269–283.  (AMOSA, a related method.)
 """
 
 from __future__ import annotations
@@ -65,13 +69,17 @@ def _apply_schedule(
         return T + change_factor
 
     if schedule == "Geometric":
-        return T * change_factor
+        if direction == "Cool":
+            return T * change_factor
+        # Reheating must raise T, so a factor below 1 (e.g. the default 0.5)
+        # is read as "divide by it": 0.5 and 2.0 both double T.
+        return T * max(change_factor, 1.0 / change_factor)
 
     if schedule == "Logarithmic":
-        log_step = math.log(max(step, 2))
         if direction == "Cool":
-            return T / log_step
-        return T * log_step
+            return T / math.log(max(step, 2))
+        # ln(2) < 1 would lower T, so the reheating step starts at 3.
+        return T * math.log(max(step, 3))
 
     if schedule == "Very slow cooling":
         if direction == "Cool":
@@ -115,7 +123,8 @@ class SimulatedAnnealingOptimiser(BaseOptimiser):
         Default: ``0.9999``.
     reheating_rate : float
         Reheating factor used with ``epoch_type='Dynamic'`` when max rejects
-        is hit.  Default: ``0.5``.
+        is hit.  With the Geometric schedule, 0.5 and 2.0 both double T.
+        Default: ``0.5``.
     max_accepted : int
         Maximum number of accepted moves per epoch (Dynamic epoch).
         Default: 200.
@@ -339,6 +348,7 @@ class DBMOSAOptimiser(BaseOptimiser):
         Cooling factor.  Default: ``0.9999``.
     reheating_rate : float
         Reheating factor used in Dynamic epoch when max-rejected is hit.
+        With the Geometric schedule, 0.5 and 2.0 both double T.
         Default: ``0.5``.
     max_accepted : int
         Max accepted per epoch (Dynamic epoch).  Default: 200.
