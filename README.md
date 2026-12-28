@@ -342,7 +342,7 @@ criterion.
 |---|---|---|---|
 | `initial_temp` | `float` | `1e6` | Starting temperature. Higher values allow more uphill moves early on. |
 | `cooling_rate` | `float` | `0.9999` | Cooling factor α. Interpretation depends on `schedule` (see below). |
-| `reheating_rate` | `float` | `0.5` | Reheating factor for Dynamic epoch when `max_rejected` is hit. |
+| `reheating_rate` | `float` | `0.5` | Reheating factor β for Dynamic epoch when `max_rejected` is hit. Interpretation depends on `schedule` (see below). |
 | `max_accepted` | `int` | `200` | Max accepted moves per epoch (Dynamic epoch only). |
 | `max_rejected` | `int` | `150` | Max rejected moves per epoch (Dynamic epoch only). Triggers reheating. |
 | `static_epoch_length` | `int` | `100` | Moves per epoch when `epoch_type='Static'`. |
@@ -357,12 +357,12 @@ criterion.
 
 #### Cooling schedule formulae
 
-| Schedule | Cool update | Notes |
-|---|---|---|
-| `'Geometric'` | `T ← T × α` | Most common. `α` near 1 (e.g. 0.9999) gives slow cooling. |
-| `'Linear'` | `T ← T − α` | `α` is the fixed decrement. Use small values relative to `initial_temp`. |
-| `'Logarithmic'` | `T ← T / ln(step)` | Theoretically convergent; can be slow in practice. |
-| `'Very slow cooling'` | `T ← T / (1 + α)` | Slowest schedule; use tiny `α` values. |
+| Schedule | Cool update | Reheat update | Notes |
+|---|---|---|---|
+| `'Geometric'` | `T ← T × α` | `T ← T × max(β, 1/β)` | Most common. `α` near 1 (e.g. 0.9999) gives slow cooling. For reheating, β = 0.5 and β = 2 both double T. |
+| `'Linear'` | `T ← T − α` | `T ← T + β` | `α` is the fixed decrement. Use small values relative to `initial_temp`. |
+| `'Logarithmic'` | `T ← T / ln(step)` | `T ← T × ln(step)` | Theoretically convergent; can be slow in practice. |
+| `'Very slow cooling'` | `T ← T / (1 + α)` | `T ← T × (1 + β)` | Slowest schedule; use tiny `α` values. |
 
 #### `optimise()` parameters
 
@@ -406,13 +406,17 @@ maximise all of them.
 The returned `result.best_solution` is the **Pareto archive** — a list of
 non-dominated solutions.
 
+The method is from Smith, Everson, Fieldsend, Murphy & Misra (2008),
+"Dominance-Based Multiobjective Simulated Annealing", *IEEE Transactions on
+Evolutionary Computation*, 12(3), 323–342.
+
 #### Constructor parameters
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `initial_temp` | `float` | `1e9` | Starting temperature. |
 | `cooling_rate` | `float` | `0.9999` | Cooling factor α. |
-| `reheating_rate` | `float` | `0.5` | Reheating factor (Dynamic epoch). |
+| `reheating_rate` | `float` | `0.5` | Reheating factor β (Dynamic epoch). Interpretation depends on `schedule`, as for SA. |
 | `max_accepted` | `int` | `200` | Max accepted moves per epoch (Dynamic). |
 | `max_rejected` | `int` | `150` | Max rejected moves per epoch (Dynamic). |
 | `static_epoch_length` | `int` | `100` | Moves per epoch (Static). |
